@@ -1,8 +1,8 @@
 'use strict';
 // SPDX-License-Identifier: GPL-3.0-or-later
-// jap-ridetube-d daemon (RideTube): plays a video on the MGU. Audio goes through BMW's
+// jzf-tube-d daemon (JZF Tube): plays a video on the MGU. Audio goes through BMW's
 // MediaPlayer over SOME/IP, video through
-// ytdec, paced by the MediaPlayer clock. The app talks to it on /run/jap-ridetube-d/ctl.sock (JSON
+// ytdec, paced by the MediaPlayer clock. The app talks to it on /run/jzf-tube-d/ctl.sock (JSON
 // lines; README.md has the protocol). Node 8: no ?. / ?? / catch without binding.
 // 0.1.6: feed{which, items, shelves:[{title, items}]}, items carry meta (the tile's second line).
 // The car fetches (ytfetch.py), searches (InnerTube) and makes thumbs (thumb.js) itself, all as the fetch uid; playback starts while the video is still being fetched.
@@ -35,7 +35,7 @@ const BUILT = '2026-11-29';
 const CAPS = ['related', 'hist', 'health', 'remote', 'ytdlp', 'download', 'proxy', 'loop', 'comments', 'summary', 'ask'];
 const LANG_RE = /^[a-z]{2}$/, REGION_RE = /^[A-Z]{2}$/;   // hello's lang ("ru") and region ("RU")
 // the log relay (send_logs posts <REPORT_URL>/v1/report): the only place reports go. MGU_YT_REPORT_URL or opts.reportUrl override it
-const REPORT_URL = 'https://ridetube-logs.ridetube-relay.workers.dev';
+const REPORT_URL = '';   // JZF Tube: no log relay of its own; logs never go to the RideTube author's relay (send_logs answers closed)
 const RING_MAX = 1500, REPORT_MAX = 200 * 1024, OS_MAX = 2048; // log lines kept for a report; its log and os caps (bytes)
 
 function defaults() {
@@ -52,16 +52,16 @@ function defaults() {
         someipGenCmd: [process.execPath, __filename, '--someip-gen'],
         someipRetryMs: 5000, // the SOME/IP services not up yet (boot): tried again after this
         ytdec: env.MGU_YT_YTDEC || path.join(here, 'ytdec'),
-        cacheDir: env.MGU_YT_CACHE || '/var/opt/jap-ridetube-d/cache',
-        logDir: env.MGU_YT_LOGDIR || '/var/opt/jap-ridetube-d/log',
-        sock: env.MGU_YT_SOCK || '/run/jap-ridetube-d/ctl.sock',
+        cacheDir: env.MGU_YT_CACHE || '/var/opt/jzf-tube-d/cache',
+        logDir: env.MGU_YT_LOGDIR || '/var/opt/jzf-tube-d/log',
+        sock: env.MGU_YT_SOCK || '/run/jzf-tube-d/ctl.sock',
         sockGid: 12202, // tm_oap_app
-        accountFile: env.MGU_YT_ACCOUNT || '/var/opt/jap-ridetube-d/state/account.json',
+        accountFile: env.MGU_YT_ACCOUNT || '/var/opt/jzf-tube-d/state/account.json',
         reportUrl: env.MGU_YT_REPORT_URL || REPORT_URL,
         reportTimeoutMs: 30000,
         ytRequest: null,     // null: each request in a child as the fetch uid (fetchRequest)
         // the fetch uid's pick (pickFetchUid) and the helper it runs
-        stateDir: env.MGU_YT_STATE || '/var/opt/jap-ridetube-d/state',
+        stateDir: env.MGU_YT_STATE || '/var/opt/jzf-tube-d/state',
         etcDir: '/etc',
         oapRoot: '/var/opt/public/oap',
         mgrUid: 12201,       // MainApp's uid: its registry must be owned by it (or root)
@@ -78,7 +78,7 @@ function defaults() {
         warmMs: 600000,      // ... for this long after the app's last command
         infoMaxMs: 1500000,
         leaseFile: '/run/mgu-uplink/lease.json',
-        storeConf: proxy.STORE_CONF,   // the MGU Store's settings: its `proxy` line carries RideTube's traffic too (proxy.js)
+        storeConf: proxy.STORE_CONF,   // the MGU Store's settings: its `proxy` line carries JZF Tube's traffic too (proxy.js)
         ytdlpFirstMs: 120000,      // yt-dlp updates (ytfetch.py update): looked for this long after start,
         ytdlpEveryMs: 86400000,    // ... then once a day,
         ytdlpRetryMs: 3600000,     // ... an hour after a failed look, and after a failed play once this long has passed
@@ -110,7 +110,7 @@ function defaults() {
         // the video at most streamAheadMs past playback and punches it streamBehindMs behind (both cut to ~48 MiB at the
         // format's bitrate); a seek outside the window, or playback streamJumpMs past what is fetched (a dropped link),
         // starts the video's fetch again at that point.
-        ramDir: env.MGU_YT_RAM || '/run/jap-ridetube-media',
+        ramDir: env.MGU_YT_RAM || '/run/jzf-tube-media',
         ramCheck: true,      // ramDir must be a tmpfs mount point itself (/proc/mounts), never a folder on /run or /dev/shm; tests turn it off
         streamAheadMs: 120000,
         streamBehindMs: 45000,
@@ -276,10 +276,10 @@ function pruneCache(cacheDir, keep, protect, log, rm, saved) {
 
 // ---------------------------------------------------------------- the fetch uid
 // mgu-uplink lets out only the uids it lists, never root: every youtube.com request runs in a child
-// as our own "fetch" uid, which the uplink learns from uids.d/jap-ridetube-d (written here, and by the deploy
+// as our own "fetch" uid, which the uplink learns from uids.d/jzf-tube-d (written here, and by the deploy
 // tool from state/internet-uids). Picked as mgu-updater's js/uids.js picks its own: the lowest free
 // number above MainApp's app uid ranges, kept in state/uids.json while nothing else holds it.
-const SELF = 'jap-ridetube-d';
+const SELF = 'jzf-tube-d';
 const MAX_UID = 60000; // login.defs UID_MAX
 const MAINAPPS = [{ root: '/usr/lib/oap-mainapp', hmi: 'HmiMain3D' }, { root: '/usr/lib/oap-mainapp21', hmi: 'Hmi8' }];
 const lines = (f) => { try { return fs.readFileSync(f, 'utf8').split('\n'); } catch (e) { return []; } };
@@ -1196,7 +1196,7 @@ Audio.prototype.fromCatalog = function (keys) {
 Audio.prototype.why = function (e) {
     const f = this.from || {};
     const guess = IFACES.some((i) => f[i.key] === 'built-in');
-    this.unsupported = guess ? 'This car\'s software (' + osVersion(this.opts.etcDir) + ') does not offer the audio connection RideTube uses' : null;
+    this.unsupported = guess ? 'This car\'s software (' + osVersion(this.opts.etcDir) + ') does not offer the audio connection JZF Tube uses' : null;
     return this.unsupported ? this.unsupported + ' (' + e.message + ')' : e.message;
 };
 // "CommandControl from catalog, MediaPlayer from MainApp; MainApp v8.3.2-pr-847.1" (the health check's audio row), '' before
@@ -1515,7 +1515,7 @@ Daemon.prototype.proxySetting = function () {
         if (this.proxyKey !== undefined) this.dropSpare();
         this.proxyKey = key;
         this.log('network: ' + (!s ? 'direct' : s.error ? s.error : 'through ' + s.proxy.kind + ' ' + s.proxy.label) + (s ? ' (the Store\'s proxy setting)'
-            : this.proxyMode() === 'off' ? ' (the Store\'s proxy is off in RideTube)' : ''));
+            : this.proxyMode() === 'off' ? ' (the Store\'s proxy is off in JZF Tube)' : ''));
     }
     // the app's switch follows the Store until the user flips it: told when a proxy is set or cleared there
     const set = raw !== null;
@@ -1600,7 +1600,7 @@ Daemon.prototype.loadSegments = async function (c) {
         const pre = require('crypto').createHash('sha256').update(c.id).digest('hex').slice(0, 4);
         const url = this.opts.sponsorBlock + pre + '?categories=' + encodeURIComponent(JSON.stringify(this.opts.sbCategories)) + '&actionTypes=' + encodeURIComponent('["skip"]');
         let r;
-        try { r = await this.opts.ytRequest('GET', url, { 'User-Agent': 'jap-ridetube-d (BMW head unit)' }, null, 8000); } catch (e) { this.log('sponsorblock: ' + e.message); return; }
+        try { r = await this.opts.ytRequest('GET', url, { 'User-Agent': 'jzf-tube-d (BMW head unit)' }, null, 8000); } catch (e) { this.log('sponsorblock: ' + e.message); return; }
         segs = [];
         if (r.status === 200) {
             let all = [];
@@ -1897,11 +1897,11 @@ Daemon.prototype.listen = function () {
         this.log('listening on ' + sock);
     });
 };
-// the uid MainApp's registry gives RideTube's app (apps/jap_ridetube.json userId), null if it cannot be read or is
+// the uid MainApp's registry gives JZF Tube's app (apps/jzf_tube.json userId), null if it cannot be read or is
 // not an app's: an integer (or all-digit string) inside MainApp's app uid ranges (unchecked while those are unknown),
 // never the fetch uid
 Daemon.prototype.appUid = function () {
-    const f = path.join(this.opts.oapRoot, 'oap_12201', 'data', 'apps', 'jap_ridetube.json');
+    const f = path.join(this.opts.oapRoot, 'oap_12201', 'data', 'apps', 'jzf_tube.json');
     const e = this.regOk(f) ? readJson(f) : null;
     const v = e && e.userId;
     const u = typeof v === 'number' || typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : NaN;
@@ -1921,7 +1921,7 @@ Daemon.prototype.knownAppUid = function () {
     const u = this.appUid();
     if (u === null && this.lastAppUid !== null && this.appRemoved()) {
         // uninstalled (or mid-reinstall): its old uid may go to another app, so root only until an entry comes back
-        if (!this.regGone) this.log('ctl.sock: RideTube is no longer in MainApp\'s registry: root only');
+        if (!this.regGone) this.log('ctl.sock: JZF Tube is no longer in MainApp\'s registry: root only');
         this.regGone = true;
         return 0;
     }
@@ -1941,10 +1941,10 @@ Daemon.prototype.knownAppUid = function () {
     }
     return u;
 };
-// true when MainApp's apps folder lists fine and has no jap_ridetube.json (a read error is not a removal)
+// true when MainApp's apps folder lists fine and has no jzf_tube.json (a read error is not a removal)
 Daemon.prototype.appRemoved = function () {
     const d = path.join(this.opts.oapRoot, 'oap_12201', 'data', 'apps');
-    try { return this.regOk(d) && fs.readdirSync(d).indexOf('jap_ridetube.json') < 0; }
+    try { return this.regOk(d) && fs.readdirSync(d).indexOf('jzf_tube.json') < 0; }
     catch (e) { return false; }
 };
 // every app can write /var/opt/public/oap (group mgu_persist), so one could rename oap_12201 and plant its own
@@ -2418,7 +2418,7 @@ Daemon.prototype.geminiSummary = async function (id, lang, gk) {
         + 'then 4 to 8 short points, each on its own line starting with "- ". Plain text only: no markdown, no emoji, no title.';
     const body = { contents: [{ parts: [{ fileData: { fileUri: 'https://www.youtube.com/watch?v=' + id } }, { text: prompt }] }],
         generationConfig: { maxOutputTokens: 8192, mediaResolution: 'MEDIA_RESOLUTION_LOW' } };
-    const r = await this.opts.ytRequest('POST', this.opts.geminiUrl || GEMINI_URL, { 'x-goog-api-key': gk, 'User-Agent': 'jap-ridetube-d' }, body, SUMMARY_MS);
+    const r = await this.opts.ytRequest('POST', this.opts.geminiUrl || GEMINI_URL, { 'x-goog-api-key': gk, 'User-Agent': 'jzf-tube-d' }, body, SUMMARY_MS);
     let j = null;
     try { j = JSON.parse(r.body); } catch (e) { /* not JSON */ }
     if (this.gkey !== gk) return undefined;
@@ -2922,7 +2922,7 @@ Daemon.prototype.report = function (app, health) {
     const red = (ls) => redactLog(ls.join('\n'), k, salt, this.opts.cacheDir).split('\n');
     const ytdec = tailLines(path.join(this.opts.logDir, 'ytdec.log'), 300);
     const hl = (health || []).map((h) => 'health ' + h.key + ' ' + (h.ok ? 'ok' : 'FAIL') + ' ' + h.text);
-    const log = ['--- ytdec.log, last ' + ytdec.length + ' lines'].concat(ytdec, ['--- jap-ridetube-d ' + VERSION + ', last ' + this.ring.length + ' lines'], this.ring,
+    const log = ['--- ytdec.log, last ' + ytdec.length + ' lines'].concat(ytdec, ['--- jzf-tube-d ' + VERSION + ', last ' + this.ring.length + ' lines'], this.ring,
         this.audio.diag.length ? ['--- someip'].concat(this.audio.diag) : [], hl.length ? ['--- health'].concat(hl) : []);
     return { app: /^[\d.]{1,12}$/.test(String(app)) ? String(app) : 'unknown', service: VERSION,
         os: lastBytes(red(lines(path.join(this.opts.etcDir, 'os-release')).slice(0, 5)), OS_MAX).join('\n'),
@@ -2930,13 +2930,14 @@ Daemon.prototype.report = function (app, health) {
 };
 Daemon.prototype.sendLogs = async function (app) {
     if (this.reporting) return undefined;
+    if (!this.opts.reportUrl) return this.emit({ ev: 'logs_error', msg: 'closed' });   // no relay set: nothing is sent
     this.reporting = true;
     try {
         // the health page's lines ride in the report (no clipboard in the car): up to healthMs (8 s) before the POST
         const body = this.report(app, await require('./health.js').run(this, VERSION));
         this.log('logs: sending ' + body.log.length + ' characters');
         const r = await this.opts.ytRequest('POST', String(this.opts.reportUrl).replace(/\/+$/, '') + '/v1/report',
-            { 'User-Agent': 'jap-ridetube-d/' + VERSION }, body, this.opts.reportTimeoutMs);
+            { 'User-Agent': 'jzf-tube-d/' + VERSION }, body, this.opts.reportTimeoutMs);
         let id = null;
         try { id = JSON.parse(r.body).id; } catch (e) { /* not JSON */ }
         if (r.status === 200 && /^[A-Za-z0-9]{4,16}$/.test(String(id))) {
@@ -3873,7 +3874,7 @@ Daemon.prototype.recover = async function () {
 // A player without createPlaylist (the built-in description, older firmware) or that refuses it: logged once, the list
 // is not asked again until the service restarts, and playback goes on as before.
 // The head-up display's top line, "Online source", is the car's own label for this player slot: setDeviceInfoName was
-// answered OK but left deviceInfo's name empty (type INT_MASS_STORAGE, set by the player), so RideTube does not set it.
+// answered OK but left deviceInfo's name empty (type INT_MASS_STORAGE, set by the player), so JZF Tube does not set it.
 Daemon.prototype.hudList = async function () {
     const mp = this.audio.mp, c = this.cur;
     if (!mp || !c || this.hudOff) return;

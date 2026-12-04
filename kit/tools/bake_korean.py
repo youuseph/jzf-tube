@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Bake RideTube's Korean words and the 2,350 KS X 1001 Hangul syllables (most Korean video titles) into one atlas.
+"""Bake JZF Tube's Korean words and the 2,350 KS X 1001 Hangul syllables (most Korean video titles) into one atlas.
 
 python3 kit/tools/bake_korean.py /path/to/NotoSansCJK-Regular.ttc
 Requires Pillow only when regenerating. Debian/Ubuntu: fonts-noto-cjk.
 The Korean face in NotoSansCJK-Regular.ttc is collection index 1.
-Writes kit/localization/fonts/korean.json; build.py ships it in every RideTube package as kit/fonts/korean.json
+Writes kit/localization/fonts/korean.json; build.py ships it in every JZF Tube package as kit/fonts/korean.json
 (the Language setting offers Korean in every build), fonts.js draws any text with Hangul from it.
-(From the jaimeen77-cmyk/appsKOR kit, MIT, adapted to RideTube's catalogs.)
+(From the jaimeen77-cmyk/appsKOR kit, MIT, adapted to JZF Tube's catalogs.)
 """
 import argparse
 import hashlib
@@ -42,7 +42,7 @@ def main():
     baker.load = lambda _name, _var, size: ImageFont.truetype(str(font), size, index=args.index)
     words = json.loads((ROOT / 'kit/runtime/locales/ko.json').read_text(encoding='utf-8'))
     # the phone remote page's Korean words too, and the Language setting's own name
-    remote = json.loads((ROOT / 'native/jap-ridetube-d/remote-strings.json').read_text(encoding='utf-8')).get('ko', {})
+    remote = json.loads((ROOT / 'native/jzf-tube-d/remote-strings.json').read_text(encoding='utf-8')).get('ko', {})
     words = dict(words, **{'remote ' + k: v for k, v in remote.items()}, language='한국어')
     chars = charset(words).replace('✕', '')
     for size in (36, 34, 32, 30, 28):

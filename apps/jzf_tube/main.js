@@ -1,9 +1,9 @@
 'use strict';
 /**
- * RideTube - search and play videos through the car daemon jap-ridetube-d (ytd.js, a root service), which
+ * JZF Tube - search and play videos through the car daemon jzf-tube-d (ytd.js, a root service), which
  * fetches them on the car itself, plays the sound through BMW's own media player (the car's audio source)
  * and decodes the picture (ytdec) into
- * /dev/shm/mgu-video-ridetube, which the renderer (mgu-render) draws in this app's layer (op 19).
+ * /dev/shm/mgu-video-jzftube, which the renderer (mgu-render) draws in this app's layer (op 19).
  *
  * Screens (a TV-style dark look: YouTube's dark greys, neon pink and cyan, big 16:9 tiles):
  *   VIEW  (first) drawn page. Browsing: an icon rail on the left (Search, Home, Subscriptions,
@@ -78,7 +78,7 @@ const { spell } = require('./speller');
 
 const W = 1600, H = 520;
 const BOX = { x: 12, y: 38, w: 1576, h: 432 };          // the video, in the page's visible part (y 38..520)
-const VID = 1, VPATH = process.env.MGU_YT_VIDEO || '/dev/shm/mgu-video-ridetube';     // (env: tests)
+const VID = 1, VPATH = process.env.MGU_YT_VIDEO || '/dev/shm/mgu-video-jzftube';     // (env: tests)
 const POOL0 = 8, POOL = 56;                               // picture ids POOL0.. for the thumbs drawn (a pool, by video)
 let TOP = 38;                                            // the page shows from here down (the kit: y 38..520 + extra; fill: 12, inset())
 const RAIL0 = 116, TILE_X = 136;                         // the icon rail, x 12..116, and the first tile's left
@@ -107,11 +107,11 @@ const helloLang = (lang, hmi, auto) => {
     const car = carLocale(hmi), l = String(lang).split('-')[0];
     return car ? { lang: auto ? car.lang : l, region: car.region } : { lang: l };
 };
-const CLOCK_MSG = 'The head unit\'s clock is wrong (it says {date}). RideTube is skipping the certificate date check so videos still play. While the clock is wrong, the security of the app and of your car can be compromised. Set the car\'s date and time to fix it.';
-const RISK_MSG = 'Video while driving is only for passengers, in a car coded for video in motion. The driver must never watch it. Follow the law where you drive. You use this setting at your own risk: the authors of RideTube are not responsible for any misuse, accident, fine or damage.';
+const CLOCK_MSG = 'The head unit\'s clock is wrong (it says {date}). JZF Tube is skipping the certificate date check so videos still play. While the clock is wrong, the security of the app and of your car can be compromised. Set the car\'s date and time to fix it.';
+const RISK_MSG = 'Video while driving is only for passengers, in a car coded for video in motion. The driver must never watch it. Follow the law where you drive. You use this setting at your own risk: the authors of JZF Tube are not responsible for any misuse, accident, fine or damage.';
 const LOGS_MS = 45000;                                   // a log report with no answer by then failed (the service gives up at 31 s)
 const LOGS_ERR = { closed: 'Log reporting is closed for now', busy: 'Too many reports right now - try again later',
-    offline: 'No connection - try again later', failed: 'Sending failed - try again later', old: 'Sending logs needs a newer jap-ridetube-d tool on the car' };
+    offline: 'No connection - try again later', failed: 'Sending failed - try again later', old: 'Sending logs needs a newer jzf-tube-d tool on the car' };
 
 process.on('uncaughtException', (e) => { try { mgu.log.error('uncaught', e); } catch (x) { /* nothing left to log with */ } });
 
@@ -145,7 +145,7 @@ mgu.run({
         const model = new Model((o) => ctl.send(o), JSON.parse(helloSent));
         // yt-dlp updates (the daemon fetches the newest yt-dlp release itself): the setting, told on connect and on a change
         model.ytdlpAuto = settings.get('ytdlp_auto') !== false;
-        const proxySwitch = followStoreProxy(settings, model);   // the MGU Store's proxy for RideTube too (the address is the Store's)
+        const proxySwitch = followStoreProxy(settings, model);   // the MGU Store's proxy for JZF Tube too (the address is the Store's)
         model.autoDl = Number(settings.get('auto_download')) || 0;   // (0.6.0) new Subscriptions videos kept on the car, on Wi-Fi
         settings.onChange((key, value) => { if (key === 'ytdlp_auto') model.setYtdlpAuto(value !== false); proxySwitch(key, value); if (key === 'auto_download') model.setAutoDl(value); });
         let mode = 'home', browse = 'home', dirty = true;   // browse: the list the player goes back to
@@ -186,9 +186,9 @@ mgu.run({
             model.onMsg(m);
             if (m.ev === 'hello') model.loop(repeatOn());   // Repeat holds per connection on the service: said again on each hello
             if (remote) remote.onMsg(m);
-            if (m.ev === 'error') log.warn('jap-ridetube-d: ' + m.msg);
-            if (m.ev === 'state') log.info('jap-ridetube-d: ' + m.state + (m.id ? ' ' + m.id : ''));
-            if (m.ev === 'auth') { log.info('jap-ridetube-d: account ' + m.state); if (m.state === 'signed_in') { if (mode === 'signin') show('home'); openFeed(); } }
+            if (m.ev === 'error') log.warn('jzf-tube-d: ' + m.msg);
+            if (m.ev === 'state') log.info('jzf-tube-d: ' + m.state + (m.id ? ' ' + m.id : ''));
+            if (m.ev === 'auth') { log.info('jzf-tube-d: account ' + m.state); if (m.state === 'signed_in') { if (mode === 'signin') show('home'); openFeed(); } }
             changed();
         });
         ctl.connect();
@@ -287,7 +287,7 @@ mgu.run({
 
         function info() {
             let s;
-            if (!model.connected) s = translate('The RideTube service (jap-ridetube-d) is not running');
+            if (!model.connected) s = translate('The JZF Tube service (jzf-tube-d) is not running');
             else if (model.searchError) s = translate('Search: ') + whole(model.searchError);
             else if (model.error) s = translate('Error: ') + whole(model.error);
             else if (model.active()) s = (model.state === 'preparing' ? message('Preparing {percent} %: ', { percent: Math.round(model.pct) }) : model.state === 'paused' ? translate('Paused: ') : translate('Playing: ')) + model.title;
@@ -573,9 +573,9 @@ mgu.run({
         // (previous), 2 = up / skip right (next), 0 = released, 3 = no signal (ignored); names or numbers. As a music
         // player: a tap (let go within HOLD_MS) skips to the next / previous video when it is let go; held, it seeks,
         // 10 s a step every HOLD_STEP_MS, 30 s a step after HOLD_FAST steps, the bar moving with it and one seek once
-        // it is let go (turnSeek, as the knob on the bar). Only while RideTube's sound is on (playing, preparing), or its
+        // it is let go (turnSeek, as the knob on the bar). Only while JZF Tube's sound is on (playing, preparing), or its
         // page shows (paused, finished): a press while the radio plays stays the radio's. A car without the interface
-        // installs RideTube without it (app.json _optional).
+        // installs JZF Tube without it (app.json _optional).
         const ROCKER = { 1: 'prev', 2: 'next', SUCHLAUF_ABWAERTS_MENUE_SKIP_LINKS: 'prev', SUCHLAUF_AUFWAERTS_MENUE_SKIP_RECHTS: 'next' };
         const HOLD_MS = 600, HOLD_STEP_MS = 300, HOLD_FAST = 10;
         let rocker = null, held = null;                           // held: {dir, steps, wait, rep} while pressed (ours)
@@ -909,7 +909,7 @@ mgu.run({
         const tri = (cv, cx, cy, s, c) => cv.quad([[cx - s * 0.38, cy - s / 2], [cx + s * 0.5, cy], [cx - s * 0.38, cy + s / 2], [cx - s * 0.38, cy - s / 2]], c);
         // Try again: a circle arrow (cv.arc's ring, its head at the top)
         const retryGlyph = (cv, cx, cy, r, c) => { cv.arc(cx, cy, r - 5, r, 40, 340, c); cv.quad([[cx - 4, cy - r - 9], [cx + 10, cy - r + 2], [cx - 4, cy - r + 12], [cx - 4, cy - r - 9]], c); };
-        // RideTube's mark: a cyan screen outline with the pink play mark in it
+        // JZF Tube's mark: a cyan screen outline with the pink play mark in it
         const logo = (cv, cx, cy, w) => { cv.strokeRoundRect(cx - w / 2, cy - w * 0.33, w, w * 0.66, w * 0.16, Math.max(3, Math.round(w * 0.06)), C.cyan); tri(cv, cx + w * 0.04, cy, w * 0.32, C.red); };
 
         // a playlist: three lines and a play mark (the rail's icon, a playlist tile's count)
@@ -1206,7 +1206,7 @@ mgu.run({
             return moved;
         });
 
-        // a message in the middle of the page (RideTube's mark over it), a grey line under it
+        // a message in the middle of the page (JZF Tube's mark over it), a grey line under it
         let MID = (RAIL_W + W) / 2;
         // "fill" draws the page from the screen's left edge, under the HMI's back arrow column (x 0..84), whose
         // taps stay the HMI's (they close the app): the rail, the tiles and the pages start right of it
@@ -1226,8 +1226,8 @@ mgu.run({
             cv.text(fit(cv, msg, 34, 1360, LIT), browsing() ? MID : W / 2, 290, 34, '#ffffff', { literal: true, align: 'center' });
             if (sub) cv.text(fit(cv, sub, 24, 1360, LIT), browsing() ? MID : W / 2, 336, 24, C.dim, { literal: true, align: 'center' });
         }
-        let OFF = translate('The RideTube service (jap-ridetube-d) is not running');
-        let OFF2 = translate('Install the RideTube service (jap-ridetube-d) from the MGU Store');
+        let OFF = translate('The JZF Tube service (jzf-tube-d) is not running');
+        let OFF2 = translate('Install the JZF Tube service (jzf-tube-d) from the MGU Store');
         PAGES.health = require('./health')({ model, say, fit, t: whole, message: whole, count, C, focus: () => focusKey, edge: () => (FILL ? RX === 0 : null), get X0() { return X0; }, get TOP() { return TOP; }, H, W, get OFF() { return OFF; }, get OFF2() { return OFF2; } });
         remote = require('./remote')({ model, send: (o) => ctl.send(o), changed, lang: getLanguage, say, fit, t: whole, message: whole, C, QR, focus: () => focusKey, get X0() { return X0; }, get TOP() { return TOP; }, H, W, get OFF() { return OFF; }, get OFF2() { return OFF2; } });
         PAGES.remote = remote.draw;
@@ -1247,7 +1247,7 @@ mgu.run({
         function drawFeed(cv, which) {
             const f = model.feeds[which], a = model.auth.state;
             if (!model.connected) return say(cv, OFF, OFF2);
-            if (a === 'unsupported') return say(cv, translate('Signing in needs a newer jap-ridetube-d tool on the car'));
+            if (a === 'unsupported') return say(cv, translate('Signing in needs a newer jzf-tube-d tool on the car'));
             const off = which === 'home' ? offlineSecs() : [];
             if (a !== 'signed_in' && off.length) {   // signed out: what plays without the account, then how to sign in
                 const signin = { id: '::signin', title: translate('Sign in'), sub: translate('Your Home, Subscriptions, Watch later and playlists, on the car'),
@@ -1277,10 +1277,10 @@ mgu.run({
         function drawPlaylists(cv) {
             const p = model.pls, a = model.auth.state;
             if (!model.connected) return say(cv, OFF, OFF2);
-            if (a === 'unsupported') return say(cv, translate('Signing in needs a newer jap-ridetube-d tool on the car'));
+            if (a === 'unsupported') return say(cv, translate('Signing in needs a newer jzf-tube-d tool on the car'));
             if (a !== 'signed_in') return drawSignIn(cv);
             if (!p || !p.items.length) {
-                if (p && p.error === 'unknown cmd playlists') return say(cv, translate('Playlists need a newer jap-ridetube-d tool on the car'), translate('Update the RideTube service in the MGU Store'));
+                if (p && p.error === 'unknown cmd playlists') return say(cv, translate('Playlists need a newer jzf-tube-d tool on the car'), translate('Update the JZF Tube service in the MGU Store'));
                 return say(cv, !p || p.loading ? message('Loading {name}...', { name: translate('Playlists') }) : p.error === 'feed offline' ? OFFLINE : p.error ? translate('Playlists') + ': ' + whole(p.error) : translate('No playlists yet'),
                     p && !p.loading && !p.error ? translate('Playlists you make or save on YouTube show here') : null);
             }
@@ -1291,7 +1291,7 @@ mgu.run({
             if (!model.connected) return say(cv, OFF, OFF2);
             if (!p) return say(cv, translate('Pick a playlist in Playlists'));
             if (!p.items.length) return say(cv, p.loading ? message('Loading {name}...', { name: p.title || translate('the playlist') }) : p.error === 'feed offline' ? OFFLINE
-                : p.error === 'unknown cmd playlists' ? translate('Playlists need a newer jap-ridetube-d tool on the car') : whole(p.error) || translate('This playlist is empty'), p.title || null);
+                : p.error === 'unknown cmd playlists' ? translate('Playlists need a newer jzf-tube-d tool on the car') : whole(p.error) || translate('This playlist is empty'), p.title || null);
             // as Watch later: members-only videos (the setting off) and hidden channels left out, and said so
             const vids = shown(p.items), off = p.items.length - vids.length;
             if (!vids.length) return say(cv, message('Nothing to show in {name}', { name: p.title || translate('this playlist') }), count(off, '{count} video hidden: members-only (Settings) or a hidden channel', '{count} videos hidden: members-only (Settings) or a hidden channel'));
@@ -1346,7 +1346,7 @@ mgu.run({
                 return undefined;
             }
             if (l.state === 'error') say(cv, whole(LOGS_ERR[l.msg] || LOGS_ERR.failed));
-            else say(cv, whole('Send RideTube\'s recent logs to the developer?'), whole('Account details and the videos you watched are removed first.'));
+            else say(cv, whole('Send JZF Tube\'s recent logs to the developer?'), whole('Account details and the videos you watched are removed first.'));
             if (!cv.own) return cv.text(whole('To send them, press Send logs to the developer in the menu again'), MID, 390, 24, C.dim, { literal: true, align: 'center' });
             btn(MID - 180, l.state === 'error' ? 'Try again' : 'Send', 'logs:send', send, true);
             btn(MID + 180, 'Cancel', 'logs:cancel', back);
@@ -1421,7 +1421,7 @@ mgu.run({
                 if (it && it.channel) cv.text(fit(cv, it.channel, 22, BOX.w - 60, LIT), BOX.x + 30, BOX.y + 82, 22, '#cccccc', LIT);
             }
             let mid = null;
-            if (!model.connected) mid = translate('The RideTube service (jap-ridetube-d) is not running');
+            if (!model.connected) mid = translate('The JZF Tube service (jzf-tube-d) is not running');
             else if (model.state === 'preparing') {
                 const p = Math.max(0, Math.min(100, model.pct || 0));
                 cv.circle(cx, cy - 20, 54, '#00000099');
@@ -1470,7 +1470,7 @@ mgu.run({
         function drawPodcast(cv, SW, SH, LX, tg, run, live) {
             cv.fillRect(0, 0, SW, SH, C.bg);
             const x0 = LX + 46, top = 40, ch = model.channel || (model.item(model.id) || {}).channel;
-            cv.text('RideTube', x0, top + 30, 34, '#ffffff', LITB);
+            cv.text('JZF Tube', x0, top + 30, 34, '#ffffff', LITB);
             const chip = translate('Podcast mode · driving'), cw = cv.textWidth(chip, 22, LIT) + 40;
             cv.roundRect(x0 + 170, top, cw, 40, 20, C.ph);
             cv.text(chip, x0 + 170 + cw / 2, top + 28, 22, C.dim, { literal: true, align: 'center' });
@@ -2097,8 +2097,8 @@ mgu.run({
             helloSent = JSON.stringify(hi);
             log.info('language ' + lang + ', YouTube ' + hi.lang + (hi.region ? '-' + hi.region : ''));
             model.relang(hi);
-            OFF = translate('The RideTube service (jap-ridetube-d) is not running');
-            OFF2 = translate('Install the RideTube service (jap-ridetube-d) from the MGU Store');
+            OFF = translate('The JZF Tube service (jzf-tube-d) is not running');
+            OFF2 = translate('Install the JZF Tube service (jzf-tube-d) from the MGU Store');
             OFFLINE = translate('The video service is not reachable - check the car\'s internet connection');
             suggestions = SUGGEST.map(translate);
             showSlots();

@@ -1,11 +1,11 @@
 {
-  "id": "jap_ridetube",
-  "title": "RideTube",
-  "description": "Video in the car: an unofficial client for YouTube. Your Home, Subscriptions, Watch later, History and playlists (signed in on the car), search, channels and chapters; the sound through the car's media player, the picture only while parked (a podcast view while driving). Needs the jap-ridetube-d tool.",
+  "id": "jzf_tube",
+  "title": "JZF Tube",
+  "description": "Video in the car: an unofficial client for YouTube. Your Home, Subscriptions, Watch later, History and playlists (signed in on the car), search, channels and chapters; the sound through the car's media player, the picture only while parked (a podcast view while driving). Needs the jzf-tube-d tool.",
   "version": "0.7.1",
   "license": "GPL-3.0-or-later",
   "vendor": "custom",
-  "loggingId": "OAA6",
+  "loggingId": "JZFT",
   "iconGlyph": "RT",
   "signals": {
     "de.bmw.infotainment.vehicle.Vehicle2": {
@@ -20,7 +20,7 @@
     },
     "de.bmw.infotainment.controlelements.FrontCCU": {
       "ccsControlTouchCCU": "w",
-      "_optional": "touch mode on the controller's touchpad while RideTube shows (two fingers scroll)"
+      "_optional": "touch mode on the controller's touchpad while JZF Tube shows (two fingers scroll)"
     },
     "de.bmw.infotainment.ControllerElements": {
       "ZBETouchFrontSide": "rs"
@@ -35,7 +35,7 @@
     {
       "name": "VIEW",
       "kind": "canvas",
-      "title": "RideTube",
+      "title": "JZF Tube",
       "hmi": false,
       "fill": true,
       "bg": "#0f0f0f",
@@ -65,7 +65,7 @@
     {
       "name": "MAIN",
       "kind": "menu",
-      "title": "RideTube search",
+      "title": "JZF Tube search",
       "settings": true,
       "items": [
         [
@@ -444,7 +444,7 @@
     },
     {
       "key": "ytdlp_auto",
-      "label": "Update yt-dlp by itself: the newest release, looked for daily (off: the one in this RideTube service)",
+      "label": "Update yt-dlp by itself: the newest release, looked for daily (off: the one in this JZF Tube service)",
       "type": "bool",
       "default": true
     },

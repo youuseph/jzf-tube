@@ -1,9 +1,9 @@
 # ytdec
 
-The video half of RideTube (BMW iDrive 7 MGU, Apollo Lake,
-Intel HD 505). Reads what the car's fetcher (`jap-ridetube-d/ytfetch.py`) writes, decodes H.264
+The video half of JZF Tube (BMW iDrive 7 MGU, Apollo Lake,
+Intel HD 505). Reads what the car's fetcher (`jzf-tube-d/ytfetch.py`) writes, decodes H.264
 or VP9 (profile 0, through the unit's VP9 decoder plugin) on the GPU with the unit's Intel Media SDK, scales it with MSDK VPP and writes
-I420 frames to mgu-render's video file `/dev/shm/mgu-video-ridetube` (MGVF,
+I420 frames to mgu-render's video file `/dev/shm/mgu-video-jzftube` (MGVF,
 mgu-render `PROTOCOL.md`, "Video"), paced by the audio clock that `ytd.js`
 sends on stdin.
 
@@ -51,7 +51,7 @@ ytdec --dir <folder> --rect <W>x<H> [--fill] [--no-upscale] [--log <file>]
   down to 1280x720. The picture keeps the aspect it had in the rect (nearest
   even width), so the renderer's op 19, which fits the frame into the rect the
   app gives it, puts it where the bars did (within 1 px on the full layout)
-  when the app draws into the rect's aspect (RideTube 0.6.6, `vbox`).
+  when the app draws into the rect's aspect (JZF Tube 0.6.6, `vbox`).
   The MGVF file is opened at `--rect` and resized to the first frame, and again
   whenever the decoder's frame size changes (`src/fit.h`, `test_fit`).
 - `--log`: log file (appended); stderr otherwise.
@@ -115,7 +115,7 @@ it again on the rest.
 
 ## MGVF output
 
-`/dev/shm/mgu-video-ridetube`: created with `O_NOFOLLOW`, 0600, `fchown` to
+`/dev/shm/mgu-video-jzftube`: created with `O_NOFOLLOW`, 0600, `fchown` to
 `nobody` (a warning in the log when not root), 64-byte header + 3 slots,
 BT.709 limited range. The writer fills slot (slot+1)%3, then stores slot,
 then seq+1 (release). The frame size follows the decoder's frames (with
@@ -127,7 +127,7 @@ reads it with `pread` (gfx.c), never `mmap`, so a shrink cannot SIGBUS it.
 
 Running as `nobody` (ytd.js): `/dev/dri/renderD128` is `root:video 0660`, so
 the unit needs `SupplementaryGroups=video` or `init` fails (exit 1); a
-root-owned `/dev/shm/mgu-video-ridetube` left by a root run blocks a `nobody`
+root-owned `/dev/shm/mgu-video-jzftube` left by a root run blocks a `nobody`
 ytdec (exit 2); `fchown` to nobody only works as root, otherwise the file
 stays the caller's uid, which mgu-render also accepts.
 
