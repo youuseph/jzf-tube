@@ -2138,8 +2138,8 @@ async function main() {
         ['sign-in: ', 'connect {', 'listening on '].forEach((x) => assert.ok(d.ring.some((l) => l.indexOf(x) > 0), x + ' (Account, Audio, the daemon) not in the ring: ' + d.ring.length));
         assert.ok(d.ring.every((l) => /^\d{4}-\d\d-\d\dT[\d:.]+Z /.test(l)) && d.ring.length <= 1500);
         c.clear();
-        c.send({ cmd: 'send_logs', app: '0.3.12' });   // (JZF Tube ships no relay: nothing is sent, the answer is closed)
-        assert.deepStrictEqual(await c.waitFor((x) => /^logs_/.test(x.ev)), { ev: 'logs_error', msg: 'closed' });
+        c.send({ cmd: 'send_logs', app: '0.3.12' });   // (the fake youtube.com answers 404: the relay is not there)
+        assert.deepStrictEqual(await c.waitFor((x) => /^logs_/.test(x.ev)), { ev: 'logs_error', msg: 'closed' });   // JZF Tube ships no relay
     });
 
     // ---- send_logs through the real fetch helper to a fake relay on 127.0.0.1 (MGU_YT_REPORT_URL)
