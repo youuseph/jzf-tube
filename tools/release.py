@@ -21,7 +21,7 @@ import argparse, gzip, hashlib, io, json, os, re, shutil, sys, tarfile, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = 'youuseph/jzf-tube'
 APP = 'jzf_tube'
-TOOLS = ('jzf-tube-d', 'mgu-render-id7-touch')
+TOOLS = ('jzf-tube-d',)   # mgu-render-id7-touch: not published until it is tested on a car
 OPTIONAL = ('mgu-render-id7-touch',)   # offered beside JZF Tube, never required (JZF Tube adapts without it)
 # mgu-apps' published jap-node22 (its catalog release asset, 2026-11-04) and its catalog entry (release/catalog.js there)
 NODE22 = {'version': '22.23.4', 'size': 49203293, 'sha256': 'c62a8e2a3803b858b4d1020cb19746c8bd9ae8b753145f80c5adf7d781692743',
